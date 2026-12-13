@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<PlatformTarget>x64</PlatformTarget><DebugType>none</DebugType><DebugSymbols>false</DebugSymbols><Version>1.1.0</Version><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+<UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings>
+<AssemblyName>流式输入</AssemblyName><ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+</PropertyGroup>
+<ItemGroup><Compile Remove="tests/**/*.cs"/><None Update="qwen.py" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+</Project>
