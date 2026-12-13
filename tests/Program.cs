@@ -51,6 +51,28 @@ try{await profile.Complete("校对","测试",new CancellationToken(true));throw 
 catch(OperationCanceledException){}
 Console.WriteLine("PASS URL validation, routing, auth, Chinese request/response, 401, no redirects, cancellation");
 
+Exception uiError=null;
+var ui=new Thread(()=>{
+    try{
+        using var dialog=new ApiSettings(profile);
+        dialog.Shown+=(_,_)=>{
+            try{
+                dialog.Controls.OfType<Button>().Single(b=>b.Text=="填入 DeepSeek").PerformClick();
+                var fields=dialog.Controls.OfType<TextBox>().OrderBy(b=>b.Top).ToArray();
+                Check(fields[0].Text=="https://api.deepseek.com");
+                Check(fields[1].Text=="deepseek-flash");
+                Check(fields[2].UseSystemPasswordChar && fields[2].Text=="");
+                Check((profile with {Address=fields[0].Text}).Endpoint().AbsoluteUri=="https://api.deepseek.com/chat/completions");
+            }catch(Exception ex){uiError=ex;}
+            finally{dialog.Close();}
+        };
+        dialog.ShowDialog();
+    }catch(Exception ex){uiError=ex;}
+});
+ui.SetApartmentState(ApartmentState.STA);
+ui.Start();ui.Join();
+if(uiError!=null)throw uiError;
+Console.WriteLine("PASS DeepSeek preset, endpoint and credential reset");
 var tmp=Directory.CreateTempSubdirectory("FlowType-test-");
 ApiProfile.DirectoryPath=tmp.FullName;
 try{

@@ -20,7 +20,7 @@ internal sealed class ApiSettings : Form
             Controls.Add(box);
             return box;
         }
-        Caption("接口地址  ·  保留 /v1 或填写完整的 /chat/completions 地址",18);
+        Caption("接口地址  ·  按服务商要求填写",18);
         var url=Field(current.Address,"https://api.example.com/v1",50);
         Caption("模型 ID",94);
         var model=Field(current.Model,"填写服务商提供的模型名称",125);
@@ -35,6 +35,13 @@ internal sealed class ApiSettings : Form
             var b=new Button{Text=text,Left=x,Top=370,Width=width,Height=38,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
             Controls.Add(b);return b;
         }
+        var deepSeek=ActionButton("填入 DeepSeek",362,185);
+        deepSeek.Top=7;
+        deepSeek.Click+=(_,_)=>{
+            url.Text="https://api.deepseek.com";
+            model.Text="deepseek-flash";
+            key.Focus();
+        };
         var forget=ActionButton("清除配置",22,120);
         var cancel=ActionButton("取消",311,105);
         var save=ActionButton("保存",427,120);

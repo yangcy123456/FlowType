@@ -37,6 +37,7 @@ class Flow : Form {
         return SendInput((uint)keys.Count,keys.ToArray(),40)==keys.Count;
     }
     static readonly Color teal=Color.FromArgb(0,110,104), ink=Color.FromArgb(25,46,63);
+    const string LayoutPrompt="只整理段落、换行和空格，保留原文字词、数字和标点，仅输出正文。";
     TextBox source,result,prompt;
     Label state,count,aiState;
     CheckBox follow;
@@ -95,14 +96,20 @@ class Flow : Form {
         settings=Btn("API 设置",232,369,116,Configure);
         aiState=Lab("",360,372,410);
         aiState.AutoEllipsis=true;
-        prompt=Put(new TextBox(),24,417,592,31,"校对原文中的错别字，保留原意和排版，只输出修改后的正文。");
+        prompt=Put(new TextBox(),24,417,592,31,LayoutPrompt);
         ask=Btn("发送到 API",626,412,142,Ask,true);
         model.SelectedIndexChanged+=(_,_)=>RefreshMode();
         try{api=ApiProfile.Load();RefreshMode();}
         catch{aiState.Text="配置读取失败，请重新设置 API";}
-        result=Box(24,459,744,122,"模型结果会显示在这里。确认后可将结果设为待输入文本。");
+        result=Box(24,459,744,122,"排版结果会显示在这里。请核对文字和段落后再采用。");
         Btn("复制结果",493,596,112,()=>{if(result.TextLength>0){follow.Checked=false;try{Clipboard.SetText(result.Text);}catch{aiState.Text="剪贴板忙，请重试";}}});
-        Btn("采用结果",615,596,153,()=>{if(result.TextLength>0){follow.Checked=false;source.Text=result.Text;}},true);
+        Btn("采用结果",615,596,153,()=>{
+            if(result.TextLength==0)return;
+            follow.Checked=false;
+            source.Text=result.Text;
+            if(line.SelectedIndex==0 && result.Text.Contains('\n'))
+                state.Text="当前换行会转为空格。要保留分段，请先在上方选择换行方式并试打。";
+        },true);
         Lab("原文可编辑，编辑后自动关闭剪贴板跟随。",24,598,457);
         timer.Tick+=(_,_)=>TickInput();
         retry.Tick+=(_,_)=>{retry.Stop();if(follow.Checked&&!active&&!waiting)ReadClip(false);};
@@ -173,7 +180,7 @@ class Flow : Form {
     }
     void RefreshMode(){
         ask.Text=model.SelectedIndex==0?"发送到 API":"发送给 Qwen";
-        aiState.Text=model.SelectedIndex!=0?"仅在本机处理原文":api.Address==""?"先设置 API，基础输入可直接用":
+        aiState.Text=model.SelectedIndex!=0?"仅在本机处理原文":api.Address==""?"可用 DeepSeek 或本地 Qwen 整理排版":
             $"{api.Endpoint().Authority}  ·  {api.Model}";
     }
     void Configure(){
@@ -230,7 +237,9 @@ class Flow : Form {
                 await LocalReply(instruction,text,requestCancel.Token);
             requestCancel.Token.ThrowIfCancellationRequested();
             result.Text=reply;
-            aiState.Text=source.Text==text?"已完成，请核对后再采用":"原文已变化，结果对应发送时的文本";
+            bool changed=instruction==LayoutPrompt &&
+                Regex.Replace(text,@"\s","")!=Regex.Replace(reply,@"\s","");
+            aiState.Text=changed?"注意：模型改动了正文，请核对后再采用":source.Text==text?"已完成，请核对后再采用":"原文已变化，结果对应发送时的文本";
         }catch(OperationCanceledException){aiState.Text=cancelled?"已取消":"请求超时，请重试";}
         catch(HttpRequestException e){aiState.Text=e.StatusCode switch{
             System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden=>"鉴权失败，请检查密钥和权限",
